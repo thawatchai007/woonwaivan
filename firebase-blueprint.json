@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "Trip": {
+      "title": "Trip Review",
+      "description": "A record of a completed trip with customer impressions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "location": { "type": "string" },
+        "customerName": { "type": "string" },
+        "comment": { "type": "string" },
+        "rating": { "type": "number" },
+        "userId": { "type": "string" },
+        "userPhotoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["imageUrl", "location", "createdAt"]
+    },
+    "Fleet": {
+      "title": "Van Fleet",
+      "description": "Information about the vans available for rent.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["VIP 9-seat", "VIP 10-seat"] },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" },
+        "features": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "type", "images"]
+    },
+    "Settings": {
+      "title": "General Settings",
+      "description": "Global application configuration.",
+      "type": "object",
+      "properties": {
+        "phoneNumber": { "type": "string" },
+        "lineId": { "type": "string" },
+        "lineUrl": { "type": "string" },
+        "facebookUrl": { "type": "string" },
+        "promoText": { "type": "string" },
+        "heroImageUrl": { "type": "string" },
+        "heroImages": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ChatSession": {
+      "title": "Chat Session",
+      "description": "A conversation session between a user and admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userPhotoUrl": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastUpdatedAt": { "type": "string", "format": "date-time" },
+        "isAdminUnread": { "type": "boolean" },
+        "isUserUnread": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "closed"] }
+      },
+      "required": ["userId", "lastUpdatedAt"]
+    },
+    "Message": {
+      "title": "Chat Message",
+      "description": "A single message in a chat session.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "senderId", "senderRole", "createdAt"]
+    },
+    "Driver": {
+      "title": "Driver Profile",
+      "description": "Information about professional drivers and their vehicles.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "profileImageUrl": { "type": "string" },
+        "vehicleFrontImageUrl": { "type": "string" },
+        "vehicleBackImageUrl": { "type": "string" },
+        "vehicleInteriorImageUrl": { "type": "string" },
+        "facebookUrl": { "type": "string" },
+        "tiktokUrl": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "lineId": { "type": "string" },
+        "vehicleBrand": { "type": "string" },
+        "vehicleSeats": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "profileImageUrl", "createdAt"]
+    },
+    "TikTokVideo": {
+      "title": "TikTok Video",
+      "description": "Embedded TikTok video links published by the team.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url", "createdAt"]
+    }
+  },
+  "firestore": {
+    "trips": {
+      "schema": "Trip",
+      "description": "Collection of trip reviews and gallery photos."
+    },
+    "fleet": {
+      "schema": "Fleet",
+      "description": "Collection of available vehicles."
+    },
+    "settings": {
+      "schema": "Settings",
+      "description": "Global configuration document (usually a single doc named 'config')."
+    },
+    "drivers": {
+      "schema": "Driver",
+      "description": "Collection of professional driver profiles."
+    },
+    "chats": {
+      "schema": "ChatSession",
+      "description": "Collection of chat sessions."
+    },
+    "chats/{sessionId}/messages": {
+      "schema": "Message",
+      "description": "Sub-collection of messages for a session."
+    },
+    "tiktokVideos": {
+      "schema": "TikTokVideo",
+      "description": "Collection of TikTok video links from the team."
+    }
+  }
+}

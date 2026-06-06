@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email in [
+          'keekung0967825048@gmail.com',
+          'creator.unilife@gmail.com',
+          'admin01@example.com',
+          'admin01@gmail.com'
+        ]
+      );
+    }
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validations ---
+    function isValidTrip(data) {
+      return data.imageUrl is string && data.imageUrl.size() <= 1500000 &&
+             data.location is string && data.location.size() <= 500 &&
+             data.createdAt is timestamp &&
+             (!data.keys().hasAny(['userId']) || data.userId == null || (data.userId is string && data.userId.size() <= 128)) &&
+             (!data.keys().hasAny(['rating']) || data.rating == null || (data.rating is number)) &&
+             (!data.keys().hasAny(['userPhotoUrl']) || data.userPhotoUrl == null || (data.userPhotoUrl is string && data.userPhotoUrl.size() <= 1500000)) &&
+             (!data.keys().hasAny(['customerName']) || data.customerName == null || (data.customerName is string && data.customerName.size() <= 200)) &&
+             (!data.keys().hasAny(['comment']) || data.comment == null || (data.comment is string && data.comment.size() <= 5000));
+    }
+
+    function isValidFleet(data) {
+      return data.name is string && data.name.size() <= 200 &&
+             data.type is string && (data.type == 'VIP 9-seat' || data.type == 'VIP 10-seat') &&
+             data.images is list && data.images.size() <= 10 &&
+             (!data.keys().hasAny(['features']) || (data.features is list)) &&
+             (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 5000));
+    }
+
+    function isValidSettings(data) {
+      return (!data.keys().hasAny(['phoneNumber']) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+             (!data.keys().hasAny(['lineId']) || (data.lineId is string && data.lineId.size() <= 100)) &&
+             (!data.keys().hasAny(['lineUrl']) || (data.lineUrl is string && data.lineUrl.size() <= 1024)) &&
+             (!data.keys().hasAny(['facebookUrl']) || (data.facebookUrl is string && data.facebookUrl.size() <= 1024)) &&
+             (!data.keys().hasAny(['promoText']) || (data.promoText is string && data.promoText.size() <= 5000)) &&
+             (!data.keys().hasAny(['heroImageUrl']) || (data.heroImageUrl is string && data.heroImageUrl.size() <= 1500000)) &&
+             (!data.keys().hasAny(['heroImages']) || (data.heroImages is list && data.heroImages.size() <= 10)) &&
+             (!data.keys().hasAny(['logoUrl']) || (data.logoUrl is string && data.logoUrl.size() <= 1000000)) &&
+             (!data.keys().hasAny(['lastUpdatedAt']) || (data.lastUpdatedAt is timestamp));
+    }
+
+    function isValidDriver(data) {
+      return data.name is string && data.name.size() <= 200 &&
+             data.profileImageUrl is string && data.profileImageUrl.size() <= 1500000 &&
+             (!data.keys().hasAny(['vehicleFrontImageUrl']) || (data.vehicleFrontImageUrl is string && data.vehicleFrontImageUrl.size() <= 1500000)) &&
+             (!data.keys().hasAny(['vehicleBackImageUrl']) || (data.vehicleBackImageUrl is string && data.vehicleBackImageUrl.size() <= 1500000)) &&
+             (!data.keys().hasAny(['vehicleInteriorImageUrl']) || (data.vehicleInteriorImageUrl is string && data.vehicleInteriorImageUrl.size() <= 1500000)) &&
+             (!data.keys().hasAny(['facebookUrl']) || (data.facebookUrl is string && data.facebookUrl.size() <= 1024)) &&
+             (!data.keys().hasAny(['tiktokUrl']) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 1024)) &&
+             (!data.keys().hasAny(['phoneNumber']) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+             (!data.keys().hasAny(['lineId']) || (data.lineId is string && data.lineId.size() <= 100)) &&
+             (!data.keys().hasAny(['vehicleBrand']) || (data.vehicleBrand is string && data.vehicleBrand.size() <= 100)) &&
+             (!data.keys().hasAny(['vehicleSeats']) || (data.vehicleSeats is string && data.vehicleSeats.size() <= 100)) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidChatSession(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.lastUpdatedAt is timestamp &&
+             (!data.keys().hasAny(['userName']) || (data.userName is string && data.userName.size() <= 200)) &&
+             (!data.keys().hasAny(['userEmail']) || (data.userEmail is string && data.userEmail.size() <= 256)) &&
+             (!data.keys().hasAny(['userPhotoUrl']) || (data.userPhotoUrl is string && data.userPhotoUrl.size() <= 1024)) &&
+             (!data.keys().hasAny(['lastMessage']) || (data.lastMessage is string && data.lastMessage.size() <= 2000)) &&
+             (!data.keys().hasAny(['isAdminUnread']) || (data.isAdminUnread is bool)) &&
+             (!data.keys().hasAny(['isUserUnread']) || (data.isUserUnread is bool)) &&
+             (!data.keys().hasAny(['status']) || (data.status is string && data.status in ['active', 'closed']));
+    }
+
+    function isValidMessage(data) {
+      return data.text is string && data.text.size() <= 5000 &&
+             data.senderId is string && data.senderId.size() <= 128 &&
+             data.senderRole is string && (data.senderRole == 'user' || data.senderRole == 'admin') &&
+             data.createdAt is timestamp &&
+             (!data.keys().hasAny(['senderName']) || (data.senderName is string && data.senderName.size() <= 200));
+    }
+
+    function isValidTikTokVideo(data) {
+      return data.title is string && data.title.size() <= 500 &&
+             data.url is string && data.url.size() <= 1024 &&
+             data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if false; // Only manageable through Firebase Console or specific scripts
+    }
+
+    match /trips/{tripId} {
+      allow read: if true;
+      allow create: if (isAdmin() || isSignedIn()) && 
+                    isValidId(tripId) && isValidTrip(incoming()) &&
+                    (!incoming().keys().hasAny(['userId']) || incoming().userId == request.auth.uid);
+      allow update: if (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid)) && 
+                    isValidTrip(incoming()) &&
+                    (incoming().userId == existing().userId);
+      allow delete: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+    }
+
+    match /fleet/{vehicleId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(vehicleId) && isValidFleet(incoming());
+      allow update: if isAdmin() && isValidFleet(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSettings(incoming());
+    }
+
+    match /drivers/{driverId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(driverId) && isValidDriver(incoming());
+      allow update: if isAdmin() && isValidDriver(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /tiktokVideos/{videoId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(videoId) && isValidTikTokVideo(incoming());
+      allow update: if isAdmin() && isValidTikTokVideo(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /chats/{sessionId} {
+      allow read, list: if isAdmin() || (isSignedIn() && (sessionId == request.auth.uid || (resource != null && resource.data.userId == request.auth.uid)));
+      allow create: if isSignedIn() && isValidId(sessionId) && isValidChatSession(incoming()) && incoming().userId == request.auth.uid;
+      allow update: if (isAdmin() || (isSignedIn() && sessionId == request.auth.uid)) && isValidChatSession(incoming());
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read, list: if isAdmin() || (isSignedIn() && sessionId == request.auth.uid);
+        allow create: if (isAdmin() || (isSignedIn() && sessionId == request.auth.uid)) && 
+                      isValidId(messageId) && isValidMessage(incoming()) && (
+                        (incoming().senderRole == 'admin' && isAdmin()) || 
+                        (incoming().senderRole == 'user' && incoming().senderId == request.auth.uid && sessionId == request.auth.uid)
+                      );
+      }
+    }
+  }
+}

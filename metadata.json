@@ -1,0 +1,6 @@
+{
+  "name": "Thai VIP Van Travel",
+  "description": "Premium van rental service for travel across Thailand with VIP comfort and professional drivers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
